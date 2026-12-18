@@ -47,29 +47,207 @@ footer{text-align:center;color:#74869c;font-size:11px;padding:8px 20px 22px}
  </section>
 </main>
 <footer>JARVIS is a personal starter project. Review actions before opening apps or websites.</footer>
-<script>
-const $=id=>document.getElementById(id);
-const reply=(t,speak=true)=>{$('reply').textContent=t;if(speak) say(t)};
-let voices=[];
-function loadVoices(){voices=speechSynthesis.getVoices();const sel=$('voice');const old=sel.value;sel.innerHTML='<option value="">Default device voice</option>';voices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o)});if(old)sel.value=old}
-function say(text){if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const idx=$('voice').value;if(idx!==''&&voices[Number(idx)])u.voice=voices[Number(idx)];u.rate=.95;u.pitch=.9;speechSynthesis.speak(u)}
-speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
-function handle(raw){const q=raw.trim().toLowerCase();if(!q)return;
- if(/^(hi|hello|hey)\b/.test(q)||q.includes('হ্যালো')||q.includes('হাই'))return reply('Hello! আমি JARVIS। কীভাবে সাহায্য করতে পারি?');
- if(q.includes('time')||q.includes('সময়')||q.includes('কটা বাজে'))return reply('এখন '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.');
- if(q.includes('youtube')||q.includes('ইউটিউব')){reply('Opening YouTube.');location.href='https://www.youtube.com/';return}
- if(q.includes('whatsapp')||q.includes('হোয়াটসঅ্যাপ')||q.includes('হোয়াটসাপ')){reply('Opening WhatsApp.');location.href='https://wa.me/';return}
- if(q.includes('map')||q.includes('ম্যাপ')||q.includes('গুগল ম্যাপ')){reply('Opening Google Maps.');location.href='https://www.google.com/maps';return}
- if(q.includes('search')||q.includes('খুঁজে')||q.includes('সার্চ')){const term=raw.replace(/search|খুঁজে দাও|সার্চ করো/ig,'').trim();reply('Opening Google Search.');location.href='https://www.google.com/search?q='+encodeURIComponent(term||raw);return}
- if(q.includes('কেমন আছ')||q.includes('how are you'))return reply('আমি ভালো আছি! তোমাকে কীভাবে সাহায্য করতে পারি?');
- reply('আমি এই starter version-এ এখনও সব প্রশ্নের AI উত্তর দিতে পারি না। YouTube, WhatsApp, Maps খুলতে বা Google-এ search করতে বলতে পারো।');
+<script></script></script>
+const $ = id => document.getElementById(id);
+
+const API_URL = "https://jarvisai.akzuagang.workers.dev/api/chat";
+
+let voices = [];
+
+function loadVoices() {
+  voices = speechSynthesis.getVoices();
+  const sel = $("voice");
+  const old = sel.value;
+
+  sel.innerHTML = '<option value="">Default device voice</option>';
+
+  voices.forEach((v, i) => {
+    const o = document.createElement("option");
+    o.value = String(i);
+    o.textContent = v.name + " (" + v.lang + ")";
+    sel.appendChild(o);
+  });
+
+  if (old) sel.value = old;
 }
-$('send').onclick=()=>{handle($('command').value);$('command').value=''};
-$('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});
-$('test').onclick=()=>say('Hello. I am JARVIS. How can I help you?');
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SR){const rec=new SR();rec.lang='bn-BD';rec.interimResults=false;rec.onstart=()=>{$('status').textContent='Listening…';$('mic').classList.add('listening')};rec.onend=()=>{$('status').textContent='Ready when you are.';$('mic').classList.remove('listening')};rec.onerror=()=>{$('status').textContent='Mic unavailable. You can type instead.'};rec.onresult=e=>{const t=e.results[0][0].transcript;$('command').value=t;handle(t)};$('mic').onclick=()=>{try{rec.start()}catch(e){}}}
-else{$('mic').onclick=()=>{$('status').textContent='Voice input is not supported in this browser. Please type instead.'}}
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script>
-</body></html>
+
+function say(text) {
+  if (!("speechSynthesis" in window)) return;
+
+  speechSynthesis.cancel();
+
+  const u = new SpeechSynthesisUtterance(text);
+  const idx = $("voice").value;
+
+  if (idx !== "" && voices[Number(idx)]) {
+    u.voice = voices[Number(idx)];
+  }
+
+  u.rate = 0.95;
+  u.pitch = 0.9;
+  speechSynthesis.speak(u);
+}
+
+function reply(text, speak = true) {
+  $("reply").textContent = text;
+  if (speak) say(text);
+}
+
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+async function handle(raw) {
+  const q = raw.trim().toLowerCase();
+  if (!q) return;
+
+  if (/^(hi|hello|hey)\b/.test(q) ||
+      q.includes("হ্যালো") || q.includes("হাই")) {
+    return reply("Hello! আমি JARVIS। কীভাবে সাহায্য করতে পারি?");
+  }
+
+  if (q.includes("time") || q.includes("সময়") ||
+      q.includes("কটা বাজে")) {
+    return reply("এখন " + new Date().toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit"
+    }));
+  }
+
+  if (q.includes("youtube") || q.includes("ইউটিউব")) {
+    reply("Opening YouTube.");
+    location.href = "https://www.youtube.com/";
+    return;
+  }
+
+  if (q.includes("whatsapp") || q.includes("হোয়াটসঅ্যাপ") ||
+      q.includes("হোয়াটসাপ")) {
+    reply("Opening WhatsApp.");
+    location.href = "https://wa.me/";
+    return;
+  }
+
+  if (q.includes("map") || q.includes("ম্যাপ") ||
+      q.includes("গুগল ম্যাপ")) {
+    reply("Opening Google Maps.");
+    location.href = "https://www.google.com/maps";
+    return;
+  }
+
+  if (q.includes("search") || q.includes("খুঁজে") ||
+      q.includes("সার্চ")) {
+    const term = raw.replace(
+      /search|খুঁজে দাও|সার্চ করো/ig, ""
+    ).trim();
+
+    reply("Opening Google Search.");
+    location.href =
+      "https://www.google.com/search?q=" +
+      encodeURIComponent(term || raw);
+    return;
+  }
+
+  if (q.includes("কেমন আছ") || q.includes("how are you")) {
+    return reply("আমি ভালো আছি! তোমাকে কীভাবে সাহায্য করতে পারি?");
+  }
+
+  // Send other questions to Gemini AI
+  $("status").textContent = "JARVIS is thinking...";
+  $("reply").textContent = "Thinking...";
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: raw
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI request failed");
+    }
+
+    if (!data.reply) {
+      throw new Error("No AI response received");
+    }
+
+    reply(data.reply);
+
+  } catch (error) {
+    reply(
+      "দুঃখিত, Gemini AI-এর সঙ্গে সংযোগ করা যাচ্ছে না। একটু পরে আবার চেষ্টা করো।"
+    );
+    console.error("JARVIS error:", error);
+
+  } finally {
+    $("status").textContent = "Ready when you are.";
+  }
+}
+
+$("send").onclick = () => {
+  const text = $("command").value;
+  $("command").value = "";
+  handle(text);
+};
+
+$("command").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("send").click();
+});
+
+$("test").onclick = () => {
+  say("Hello. I am JARVIS. How can I help you?");
+};
+
+const SR = window.SpeechRecognition ||
+           window.webkitSpeechRecognition;
+
+if (SR) {
+  const rec = new SR();
+
+  rec.lang = "bn-BD";
+  rec.interimResults = false;
+
+  rec.onstart = () => {
+    $("status").textContent = "Listening...";
+    $("mic").classList.add("listening");
+  };
+
+  rec.onend = () => {
+    $("status").textContent = "Ready when you are.";
+    $("mic").classList.remove("listening");
+  };
+
+  rec.onerror = () => {
+    $("status").textContent =
+      "Mic unavailable. You can type instead.";
+  };
+
+  rec.onresult = e => {
+    const text = e.results[0][0].transcript;
+    $("command").value = text;
+    $("command").value = "";
+    handle(text);
+  };
+
+  $("mic").onclick = () => {
+    try {
+      rec.start();
+    } catch (e) {}
+  };
+
+} else {
+  $("mic").onclick = () => {
+    $("status").textContent =
+      "Voice input is not supported. Please type instead.";
+  };
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
